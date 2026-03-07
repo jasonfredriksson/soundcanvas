@@ -1,3 +1,6 @@
+
+<img width="1915" height="947" alt="Captura de pantalla 2026-03-07 113923" src="https://github.com/user-attachments/assets/a20f5a9a-b21c-440a-9580-525412842012" />
+
 # 🎨 Sound Canvas
 
 An interactive musical painting application where your drawings become music. Paint with sound, create visual melodies, and watch your artwork come alive with audio.

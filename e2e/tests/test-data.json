@@ -1,0 +1,39 @@
+{
+  "app": {
+    "title": "SOUND CANVAS",
+    "helpHeading": "Paint Your Song",
+    "defaultTimbreLabel": "SINE",
+    "alternateTimbre": "Triangle",
+    "alternateTimbreLabel": "TRIANGLE",
+    "defaultScale": "Pentatonic",
+    "alternateScale": "Major",
+    "defaultBrush": "Clean",
+    "alternateBrush": "Echo",
+    "defaultLoop": "4s",
+    "updatedLoop": "8s"
+  },
+  "drawing": {
+    "startX": 80,
+    "startY": 90,
+    "endX": 320,
+    "endY": 210
+  },
+  "scales": [
+    "Pentatonic",
+    "Min Penta",
+    "Blues",
+    "Major",
+    "Nat Minor",
+    "Harm Minor",
+    "Dorian",
+    "Phrygian",
+    "Lydian",
+    "Mixolydian",
+    "Locrian",
+    "Whole Tone",
+    "Diminished",
+    "Japanese",
+    "Arabian",
+    "Chromatic"
+  ]
+}

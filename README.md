@@ -5,7 +5,7 @@
 
 An interactive musical painting application where your drawings become music. Paint with sound, create visual melodies, and watch your artwork come alive with audio.
 
-![Sound Canvas](https://img.shields.io/badge/React-18.2.0-blue) ![Tone.js](https://img.shields.io/badge/Tone.js-14.7.77-orange) ![Vite](https://img.shields.io/badge/Vite-5.0.8-purple)
+![Sound Canvas](https://img.shields.io/badge/React-18.2.0-blue) ![Tone.js](https://img.shields.io/badge/Tone.js-14.7.77-orange) ![Vite](https://img.shields.io/badge/Vite-5.0.8-purple) [![CI](https://github.com/jasonfredriksson/soundcanvas/actions/workflows/ci.yml/badge.svg)](https://github.com/jasonfredriksson/soundcanvas/actions/workflows/ci.yml)
 
 ## ✨ Features
 
@@ -81,8 +81,11 @@ soundcanvas/
 │   ├── Stroke.js             # Stroke class definition
 │   ├── strokeRenderers.js    # Canvas rendering functions
 │   └── audioManager.js       # Tone.js audio initialization
+├── tests/unit/               # Vitest unit tests
+├── e2e/                      # Playwright POM smoke suite
 ├── index.html                # HTML template
 ├── vite.config.js            # Vite configuration
+├── playwright.config.ts      # Playwright + self-healing config
 └── package.json              # Dependencies and scripts
 ```
 
@@ -113,12 +116,26 @@ soundcanvas/
 | Wobble | Chorus and vibrato modulation |
 | Grit | Bitcrusher and distortion |
 
+## 🧪 Testing
+
+Unit tests cover the pure music and canvas helpers (`midiToFreq`, `quantizeToScale`, `Stroke`, constants, and stroke renderers). End-to-end smoke tests use Playwright with a TypeScript page-object model and [`playwright-self-healing`](https://www.npmjs.com/package/playwright-self-healing).
+
+```bash
+npm run test:unit   # Vitest unit tests
+npx playwright install chromium
+npm run test:e2e    # Playwright Chromium smoke suite
+```
+
+CI runs on Node 22: install, production build, unit tests, then the Playwright Chromium suite.
+
 ## 📜 Scripts
 
 ```bash
-npm run dev      # Start development server
-npm run build    # Build for production
-npm run preview  # Preview production build
+npm run dev        # Start development server
+npm run build      # Build for production
+npm run preview    # Preview production build
+npm run test:unit  # Run Vitest unit tests
+npm run test:e2e   # Run Playwright E2E smoke tests
 ```
 
 ## 🤝 Contributing

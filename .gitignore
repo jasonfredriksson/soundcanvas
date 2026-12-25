@@ -30,3 +30,11 @@ yarn-error.log*
 # Temporary files
 *.tmp
 .cache/
+
+# Test output
+playwright-report/
+test-results/
+.healing-data/
+**/.healing-data/
+coverage/
+blob-report/

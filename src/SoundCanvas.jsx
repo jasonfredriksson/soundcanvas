@@ -5,6 +5,7 @@ import { midiToFreq, quantizeToScale } from "./utils.js";
 import { Stroke } from "./Stroke.js";
 import { STROKE_RENDERERS, drawStrokeClean } from "./strokeRenderers.js";
 import { initializeAudio } from "./audioManager.js";
+import "./SoundCanvas.css";
 
 // ==========================================================
 export default function SoundCanvas() {
@@ -84,8 +85,8 @@ export default function SoundCanvas() {
     }
     for (let oct = 0; oct < OCTAVE_RANGE; oct++) {
       const y = h - ((oct * 12) / totalSemitones) * h;
-      ctx.fillStyle = "rgba(255,255,255,0.12)";
-      ctx.font = "11px monospace";
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
       ctx.fillText(`C${3 + oct}`, 8, y - 4);
     }
 
@@ -145,12 +146,23 @@ export default function SoundCanvas() {
     if (!canvas) return;
     const resize = () => {
       const rect = canvas.parentElement.getBoundingClientRect();
-      canvas.width = rect.width; canvas.height = rect.height;
+      const nextW = Math.max(1, Math.round(rect.width));
+      const nextH = Math.max(1, Math.round(rect.height));
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        canvas.width = nextW;
+        canvas.height = nextH;
+      }
     };
     resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas.parentElement);
     window.addEventListener("resize", resize);
     animFrameRef.current = requestAnimationFrame(render);
-    return () => { window.removeEventListener("resize", resize); cancelAnimationFrame(animFrameRef.current); };
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", resize);
+      cancelAnimationFrame(animFrameRef.current);
+    };
   }, [render]);
 
   // ---- Input ----
@@ -228,107 +240,176 @@ export default function SoundCanvas() {
 
   const undoLast = () => { strokesRef.current.pop(); setStrokeCount(strokesRef.current.length); };
 
-  const pill = (active, color = "rgba(255,255,255,0.15)") => ({
-    background: active ? color : "rgba(255,255,255,0.04)",
-    border: active ? `1px solid ${color}` : "1px solid rgba(255,255,255,0.08)",
-    color: active ? "#fff" : "rgba(255,255,255,0.5)",
-    padding: "5px 10px", borderRadius: 6, fontSize: 11, cursor: "pointer",
-    transition: "all 0.15s", letterSpacing: 0.3, fontFamily: "inherit", whiteSpace: "nowrap",
-  });
+  const timbreActive = (i) => selectedTimbre === i && !eraserActive;
 
   return (
-    <div style={{ width: "100%", height: "100vh", background: "#08080d", display: "flex", flexDirection: "column", fontFamily: "'JetBrains Mono','Fira Code',monospace", overflow: "hidden", userSelect: "none" }}>
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 20px", borderBottom: "1px solid rgba(255,255,255,0.05)", background: "rgba(8,8,13,0.95)", zIndex: 10, flexShrink: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{ fontSize: 17, fontWeight: 700, background: "linear-gradient(135deg,#ff6b9d,#c084fc,#67e8f9)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>SOUND CANVAS</div>
-          <div style={{ fontSize: 9, color: "rgba(255,255,255,0.25)", letterSpacing: 1.5 }}>DRAW · LISTEN · CREATE</div>
+    <div className="app">
+      <header className="app-header">
+        <div className="brand">
+          <div className="brand-title">SOUND CANVAS</div>
+          <div className="brand-tagline">DRAW · LISTEN · CREATE</div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <button onClick={undoLast} disabled={strokeCount === 0} style={{ ...pill(false), opacity: strokeCount === 0 ? 0.4 : 1 }}>UNDO</button>
-          <button onClick={clearCanvas} style={pill(false)}>CLEAR</button>
+        <div className="header-actions">
+          <button type="button" className="pill" onClick={undoLast} disabled={strokeCount === 0}>UNDO</button>
+          <button type="button" className="pill" onClick={clearCanvas}>CLEAR</button>
         </div>
-      </div>
+      </header>
 
-      {/* Canvas */}
-      <div style={{ flex: 1, position: "relative", overflow: "hidden" }}>
-        <canvas ref={canvasRef} onMouseDown={handleDown} onMouseMove={handleMove} onMouseUp={handleUp} onMouseLeave={handleLeave} onTouchStart={handleDown} onTouchMove={handleMove} onTouchEnd={handleUp} style={{ width: "100%", height: "100%", cursor: eraserActive ? "none" : "crosshair", touchAction: "none" }} />
+      <div className="canvas-stage">
+        <canvas
+          ref={canvasRef}
+          onMouseDown={handleDown}
+          onMouseMove={handleMove}
+          onMouseUp={handleUp}
+          onMouseLeave={handleLeave}
+          onTouchStart={handleDown}
+          onTouchMove={handleMove}
+          onTouchEnd={handleUp}
+          style={{ cursor: eraserActive ? "none" : "crosshair" }}
+          aria-label="Sound canvas. Draw to create musical strokes."
+        />
 
         {showHelp && strokeCount === 0 && (
-          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", pointerEvents: "none", gap: 14 }}>
-            <div style={{ fontSize: 40, fontWeight: 800, background: "linear-gradient(135deg,#ff6b9d,#c084fc,#67e8f9,#34d399)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", textAlign: "center", lineHeight: 1.1 }}>Paint Your Song</div>
-            <div style={{ color: "rgba(255,255,255,0.3)", fontSize: 12, textAlign: "center", lineHeight: 2, maxWidth: 380 }}>
-              Draw on the canvas to create music<br />
-              <span style={{ color: "rgba(255,255,255,0.45)" }}>↑ Higher = higher pitch · ← Time → · Thicker = louder</span><br />
-              <span style={{ color: "rgba(255,255,255,0.45)" }}>Pick a timbre (color) and brush (effect) to shape your sound</span><br /><br />
-              Press <span style={{ color: "#c084fc" }}>▶ PLAY</span> to hear your drawing loop
-            </div>
+          <div className="help-overlay">
+            <div className="help-title">Paint Your Song</div>
+            <p className="help-copy">
+              Draw on the canvas to create music
+              <br />
+              ↑ Higher = higher pitch · ← Time → · Thicker = louder
+              <br />
+              Pick a timbre (color) and brush (effect) to shape your sound
+              <br />
+              <br />
+              Press <strong>▶ PLAY</strong> to hear your drawing loop
+            </p>
           </div>
         )}
       </div>
 
-      {/* Controls */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 16px", borderTop: "1px solid rgba(255,255,255,0.05)", background: "rgba(8,8,13,0.95)", flexShrink: 0, flexWrap: "wrap", rowGap: 8 }}>
-        {/* Play */}
-        <button onClick={togglePlay} style={{ width: 40, height: 40, borderRadius: "50%", border: isPlaying ? "2px solid #ff6b9d" : "2px solid rgba(255,255,255,0.15)", background: isPlaying ? "radial-gradient(circle,rgba(255,107,157,0.25),transparent)" : "rgba(255,255,255,0.03)", color: isPlaying ? "#ff6b9d" : "rgba(255,255,255,0.7)", fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s", flexShrink: 0 }}>
-          {isPlaying ? "◼" : "▶"}
-        </button>
+      <div className="toolbar">
+        <div className="toolbar-group toolbar-transport">
+          <button
+            type="button"
+            className={`play-btn${isPlaying ? " is-playing" : ""}`}
+            onClick={togglePlay}
+            aria-pressed={isPlaying}
+            title={isPlaying ? "Stop" : "Play"}
+          >
+            {isPlaying ? "◼" : "▶"}
+          </button>
 
-        <div style={{ width: 1, height: 26, background: "rgba(255,255,255,0.06)" }} />
+          <div className="toolbar-divider" aria-hidden="true" />
 
-        {/* Timbres */}
-        <div style={{ display: "flex", gap: 5, alignItems: "center" }}>
-          {TIMBRES.map((t, i) => (
-            <button key={t.name} onClick={() => { setSelectedTimbre(i); setEraserActive(false); eraserPosRef.current = null; }} title={t.name} style={{ width: 26, height: 26, borderRadius: "50%", border: selectedTimbre === i && !eraserActive ? `2px solid ${t.color}` : "2px solid rgba(255,255,255,0.08)", background: selectedTimbre === i && !eraserActive ? `radial-gradient(circle,${t.color},${t.color}88)` : `radial-gradient(circle,${t.color}33,transparent)`, cursor: "pointer", boxShadow: selectedTimbre === i && !eraserActive ? `0 0 10px ${t.glow}` : "none", transition: "all 0.15s" }} />
-          ))}
-          <button onClick={() => { setEraserActive(!eraserActive); if (eraserActive) eraserPosRef.current = null; }} title="Eraser" style={{ width: 26, height: 26, borderRadius: "50%", border: eraserActive ? "2px solid #ff4444" : "2px solid rgba(255,255,255,0.08)", background: eraserActive ? "radial-gradient(circle,rgba(255,68,68,0.35),rgba(255,68,68,0.08))" : "rgba(255,255,255,0.04)", cursor: "pointer", boxShadow: eraserActive ? "0 0 10px rgba(255,68,68,0.4)" : "none", transition: "all 0.15s", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: eraserActive ? "#ff6666" : "rgba(255,255,255,0.4)" }}>✕</button>
+          <div className="toolbar-group toolbar-timbres">
+            {TIMBRES.map((t, i) => (
+              <button
+                key={t.name}
+                type="button"
+                className={`swatch${timbreActive(i) ? " is-active" : ""}`}
+                onClick={() => { setSelectedTimbre(i); setEraserActive(false); eraserPosRef.current = null; }}
+                title={t.name}
+                aria-label={t.name}
+                aria-pressed={timbreActive(i)}
+                style={{
+                  borderColor: timbreActive(i) ? t.color : undefined,
+                  background: timbreActive(i)
+                    ? `radial-gradient(circle, ${t.color}, ${t.color}88)`
+                    : `radial-gradient(circle, ${t.color}55, transparent)`,
+                  ["--swatch-glow"]: t.glow,
+                }}
+              />
+            ))}
+            <button
+              type="button"
+              className={`eraser-btn${eraserActive ? " is-active" : ""}`}
+              onClick={() => { setEraserActive(!eraserActive); if (eraserActive) eraserPosRef.current = null; }}
+              title="Eraser"
+              aria-label="Eraser"
+              aria-pressed={eraserActive}
+            >
+              ✕
+            </button>
+            <div className={`timbre-name${eraserActive ? " is-eraser" : ""}`}>
+              {eraserActive ? "ERASER" : TIMBRES[selectedTimbre].name.toUpperCase()}
+            </div>
+          </div>
         </div>
-        <div style={{ fontSize: 9, color: eraserActive ? "#ff6666" : "rgba(255,255,255,0.3)", letterSpacing: 1, minWidth: 48 }}>{eraserActive ? "ERASER" : TIMBRES[selectedTimbre].name.toUpperCase()}</div>
 
-        <div style={{ width: 1, height: 26, background: "rgba(255,255,255,0.06)" }} />
+        <div className="toolbar-divider" aria-hidden="true" />
 
-        {/* Brushes */}
-        <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-          <div style={{ fontSize: 9, color: "rgba(255,255,255,0.3)", letterSpacing: 1, marginRight: 4 }}>FX</div>
+        <div className="toolbar-group toolbar-fx">
+          <div className="control-label">FX</div>
           {BRUSHES.map((b, i) => (
-            <button key={b.name} onClick={() => setSelectedBrush(i)} title={`${b.name}: ${b.desc}`} style={{ ...pill(selectedBrush === i && !eraserActive), padding: "4px 8px", fontSize: 10 }}>
-              <span style={{ marginRight: 4, opacity: 0.6 }}>{b.icon}</span>{b.name}
+            <button
+              key={b.name}
+              type="button"
+              className={`pill brush-btn${selectedBrush === i && !eraserActive ? " is-active" : ""}`}
+              onClick={() => setSelectedBrush(i)}
+              title={`${b.name}: ${b.desc}`}
+              aria-pressed={selectedBrush === i && !eraserActive}
+            >
+              <span className="brush-icon">{b.icon}</span>{b.name}
             </button>
           ))}
         </div>
 
-        <div style={{ width: 1, height: 26, background: "rgba(255,255,255,0.06)" }} />
+        <div className="toolbar-divider" aria-hidden="true" />
 
-        {/* Volume / Eraser radius */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <div style={{ fontSize: 9, color: "rgba(255,255,255,0.3)", letterSpacing: 1 }}>{eraserActive ? "RAD" : "VOL"}</div>
-          <input type="range" min={eraserActive ? "10" : "1"} max={eraserActive ? "60" : "12"} value={eraserActive ? eraserRadius : thickness} onChange={(e) => eraserActive ? setEraserRadius(Number(e.target.value)) : setThickness(Number(e.target.value))} style={{ width: 64, accentColor: eraserActive ? "#ff4444" : TIMBRES[selectedTimbre].color, cursor: "pointer" }} />
-          {!eraserActive && (
-            <div style={{ display: "flex", gap: 2, alignItems: "center" }}>
-              {[...Array(5)].map((_, i) => (
-                <div key={i} style={{ width: 3 + i, height: 3 + i * 2, borderRadius: 1, background: i < Math.ceil(thickness / 2.4) ? TIMBRES[selectedTimbre].color : "rgba(255,255,255,0.1)", transition: "background 0.15s" }} />
-              ))}
-            </div>
-          )}
-        </div>
+        <div className="toolbar-settings">
+          <div className="toolbar-group">
+            <div className={`control-label${eraserActive ? " is-eraser" : ""}`}>{eraserActive ? "RAD" : "VOL"}</div>
+            <input
+              className="slider"
+              type="range"
+              min={eraserActive ? "10" : "1"}
+              max={eraserActive ? "60" : "12"}
+              value={eraserActive ? eraserRadius : thickness}
+              onChange={(e) => eraserActive ? setEraserRadius(Number(e.target.value)) : setThickness(Number(e.target.value))}
+              aria-label={eraserActive ? "Eraser radius" : "Stroke volume"}
+              style={{ ["--slider-accent"]: eraserActive ? "#ff4444" : TIMBRES[selectedTimbre].color }}
+            />
+            {!eraserActive && (
+              <div className="volume-meter" aria-hidden="true" style={{ ["--meter-color"]: TIMBRES[selectedTimbre].color }}>
+                {[...Array(5)].map((_, i) => (
+                  <span
+                    key={i}
+                    className={i < Math.ceil(thickness / 2.4) ? "is-on" : ""}
+                    style={{ ["--i"]: i }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
 
-        <div style={{ width: 1, height: 26, background: "rgba(255,255,255,0.06)" }} />
+          <div className="toolbar-divider" aria-hidden="true" />
 
-        {/* Scale */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <div style={{ fontSize: 9, color: "rgba(255,255,255,0.3)", letterSpacing: 1 }}>SCALE</div>
-          <select value={scale} onChange={(e) => setScale(e.target.value)} style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.75)", padding: "4px 6px", borderRadius: 4, fontSize: 10, cursor: "pointer", fontFamily: "inherit" }}>
-            {Object.keys(SCALES).map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </div>
+          <div className="toolbar-group">
+            <label className="control-label" htmlFor="scale-select">SCALE</label>
+            <select
+              id="scale-select"
+              className="scale-select"
+              value={scale}
+              onChange={(e) => setScale(e.target.value)}
+            >
+              {Object.keys(SCALES).map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
 
-        <div style={{ width: 1, height: 26, background: "rgba(255,255,255,0.06)" }} />
+          <div className="toolbar-divider" aria-hidden="true" />
 
-        {/* Loop */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <div style={{ fontSize: 9, color: "rgba(255,255,255,0.3)", letterSpacing: 1 }}>LOOP</div>
-          <input type="range" min="2" max="12" value={tempo} onChange={(e) => setTempo(Number(e.target.value))} style={{ width: 50, accentColor: "#67e8f9", cursor: "pointer" }} />
-          <div style={{ fontSize: 9, color: "rgba(255,255,255,0.35)" }}>{tempo}s</div>
+          <div className="toolbar-group toolbar-params">
+            <div className="control-label">LOOP</div>
+            <input
+              className="slider slider-loop"
+              type="range"
+              min="2"
+              max="12"
+              value={tempo}
+              onChange={(e) => setTempo(Number(e.target.value))}
+              aria-label="Loop duration"
+            />
+            <div className="loop-readout">{tempo}s</div>
+          </div>
         </div>
       </div>
     </div>

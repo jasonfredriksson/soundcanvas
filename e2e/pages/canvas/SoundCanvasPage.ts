@@ -90,4 +90,9 @@ export class SoundCanvasPage extends BasePage {
     await this.page.mouse.move(endX, endY, { steps: 16 });
     await this.page.mouse.up();
   }
+
+  meta(selector: string) {
+    return this.page.locator(selector);
+  }
+
 }

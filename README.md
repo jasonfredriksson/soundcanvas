@@ -166,3 +166,7 @@ Project Link: [https://github.com/jasonfredriksson/soundcanvas](https://github.c
 ---
 
 **Made with ❤️ and 🎵**
+
+## Social metadata
+
+The page publishes a meta description, Open Graph tags, and a visually hidden h1 so link previews and assistive technology have a page name.
